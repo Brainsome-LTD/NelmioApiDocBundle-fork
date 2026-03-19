@@ -18,6 +18,7 @@ use Nelmio\ApiDocBundle\ApiDocGenerator;
 use Nelmio\ApiDocBundle\Describer\ExternalDocDescriber;
 use Nelmio\ApiDocBundle\Describer\OpenApiPhpDescriber;
 use Nelmio\ApiDocBundle\Describer\RouteDescriber;
+use Nelmio\ApiDocBundle\Model\DefaultModelNameGenerator;
 use Nelmio\ApiDocBundle\ModelDescriber\BazingaHateoasModelDescriber;
 use Nelmio\ApiDocBundle\ModelDescriber\JMSModelDescriber;
 use Nelmio\ApiDocBundle\ModelDescriber\ModelDescriberInterface;
@@ -74,6 +75,7 @@ final class NelmioApiDocExtension extends Extension implements PrependExtensionI
                 ->addMethodCall('setAlternativeNames', [$nameAliases])
                 ->addMethodCall('setMediaTypes', [$config['media_types']])
                 ->addMethodCall('setLogger', [new Reference('logger')])
+                ->addMethodCall('setModelNameGenerator', [$this->createModelNameGeneratorReference($container, $config)])
                 ->addTag('monolog.logger', ['channel' => 'nelmio_api_doc'])
                 ->setArguments([
                     new TaggedIteratorArgument(sprintf('nelmio_api_doc.describer.%s', $area)),
@@ -217,6 +219,20 @@ final class NelmioApiDocExtension extends Extension implements PrependExtensionI
         if (null !== $controllerNameConverter) {
             $container->getDefinition('nelmio_api_doc.controller_reflector')->setArgument(1, $controllerNameConverter);
         }
+    }
+
+    private function createModelNameGeneratorReference(ContainerBuilder $container, array $config): Reference
+    {
+        if (!empty($config['models']['name_generator'])) {
+            return new Reference($config['models']['name_generator']);
+        }
+
+        if (!$container->hasDefinition('nelmio_api_doc.model_name_generator.default')) {
+            $container->register('nelmio_api_doc.model_name_generator.default', DefaultModelNameGenerator::class)
+                ->setPublic(false);
+        }
+
+        return new Reference('nelmio_api_doc.model_name_generator.default');
     }
 
     private function findNameAliases(array $names, string $area): array

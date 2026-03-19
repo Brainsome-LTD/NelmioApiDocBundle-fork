@@ -81,6 +81,8 @@
             <tag name="nelmio_api_doc.model_describer" />
         </service>
 
+        <service id="nelmio_api_doc.model_name_generator.default" class="Nelmio\ApiDocBundle\Model\DefaultModelNameGenerator" public="false" />
+
         <service id="nelmio_api_doc.model_describers.enum" class="Nelmio\ApiDocBundle\ModelDescriber\EnumModelDescriber" public="false">
             <tag name="nelmio_api_doc.model_describer" priority="100"/>
         </service>

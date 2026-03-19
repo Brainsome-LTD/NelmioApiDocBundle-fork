@@ -37,16 +37,19 @@ final class ModelRegistry
 
     private $api;
 
+    private $modelNameGenerator;
+
     /**
      * @param ModelDescriberInterface[]|iterable $modelDescribers
      *
      * @internal
      */
-    public function __construct($modelDescribers, OA\OpenApi $api, array $alternativeNames = [])
+    public function __construct($modelDescribers, OA\OpenApi $api, array $alternativeNames = [], ModelNameGeneratorInterface $modelNameGenerator = new DefaultModelNameGenerator())
     {
         $this->modelDescribers = $modelDescribers;
         $this->api = $api;
         $this->logger = new NullLogger();
+        $this->modelNameGenerator = $modelNameGenerator;
         foreach (array_reverse($alternativeNames) as $alternativeName => $criteria) {
             $this->alternativeNames[] = $model = new Model(new Type('object', false, $criteria['type']), $criteria['groups']);
             $this->names[$model->getHash()] = $alternativeName;
@@ -167,9 +170,7 @@ final class ModelRegistry
         }
 
         if (Type::BUILTIN_TYPE_OBJECT === $type->getBuiltinType()) {
-            $parts = explode('\\', $type->getClassName());
-
-            return end($parts);
+            return $this->modelNameGenerator->getName($type);
         }
 
         return $type->getBuiltinType();

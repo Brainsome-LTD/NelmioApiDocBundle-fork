@@ -13,7 +13,9 @@ namespace Nelmio\ApiDocBundle;
 
 use Nelmio\ApiDocBundle\Describer\DescriberInterface;
 use Nelmio\ApiDocBundle\Describer\ModelRegistryAwareInterface;
+use Nelmio\ApiDocBundle\Model\DefaultModelNameGenerator;
 use Nelmio\ApiDocBundle\Model\ModelRegistry;
+use Nelmio\ApiDocBundle\Model\ModelNameGeneratorInterface;
 use Nelmio\ApiDocBundle\ModelDescriber\ModelDescriberInterface;
 use Nelmio\ApiDocBundle\OpenApiPhp\ModelRegister;
 use Nelmio\ApiDocBundle\OpenApiPhp\Util;
@@ -48,6 +50,9 @@ final class ApiDocGenerator
     /** @var string[] */
     private $mediaTypes = ['json'];
 
+    /** @var ModelNameGeneratorInterface|null */
+    private $modelNameGenerator;
+
     /**
      * @param DescriberInterface[]|iterable      $describers
      * @param ModelDescriberInterface[]|iterable $modelDescribers
@@ -58,6 +63,7 @@ final class ApiDocGenerator
         $this->modelDescribers = $modelDescribers;
         $this->cacheItemPool = $cacheItemPool;
         $this->cacheItemId = $cacheItemId;
+        $this->modelNameGenerator = new DefaultModelNameGenerator();
     }
 
     public function setAlternativeNames(array $alternativeNames)
@@ -68,6 +74,11 @@ final class ApiDocGenerator
     public function setMediaTypes(array $mediaTypes)
     {
         $this->mediaTypes = $mediaTypes;
+    }
+
+    public function setModelNameGenerator(ModelNameGeneratorInterface $modelNameGenerator)
+    {
+        $this->modelNameGenerator = $modelNameGenerator;
     }
 
     public function generate(): OpenApi
@@ -94,7 +105,7 @@ final class ApiDocGenerator
         $context = Util::createContext(['version' => $generator->getVersion()]);
 
         $this->openApi = new OpenApi(['_context' => $context]);
-        $modelRegistry = new ModelRegistry($this->modelDescribers, $this->openApi, $this->alternativeNames);
+        $modelRegistry = new ModelRegistry($this->modelDescribers, $this->openApi, $this->alternativeNames, $this->modelNameGenerator);
         if (null !== $this->logger) {
             $modelRegistry->setLogger($this->logger);
         }
