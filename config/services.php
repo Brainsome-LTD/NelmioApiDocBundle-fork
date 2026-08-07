@@ -121,6 +121,9 @@ return static function (ContainerConfigurator $container) {
            ])
            ->tag('nelmio_api_doc.model_describer')
 
+       ->set('nelmio_api_doc.model_name_generator.default', \Nelmio\ApiDocBundle\Model\DefaultModelNameGenerator::class)
+           ->private()
+
        ->set('nelmio_api_doc.model_describers.enum', \Nelmio\ApiDocBundle\ModelDescriber\EnumModelDescriber::class)
            ->private()
            ->tag('nelmio_api_doc.model_describer', ['priority' => 100])

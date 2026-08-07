@@ -20,6 +20,7 @@ use Nelmio\ApiDocBundle\Describer\OpenApiPhpDescriber;
 use Nelmio\ApiDocBundle\Describer\OperationIdGeneration;
 use Nelmio\ApiDocBundle\Describer\RouteDescriber;
 use Nelmio\ApiDocBundle\Describer\SecurityDescriber;
+use Nelmio\ApiDocBundle\Model\DefaultModelNameGenerator;
 use Nelmio\ApiDocBundle\ModelDescriber\BazingaHateoasModelDescriber;
 use Nelmio\ApiDocBundle\ModelDescriber\JMSModelDescriber;
 use Nelmio\ApiDocBundle\ModelDescriber\ModelDescriberInterface;
@@ -92,6 +93,7 @@ final class NelmioApiDocExtension extends Extension implements PrependExtensionI
                 ->addMethodCall('setAlternativeNames', [$nameAliases])
                 ->addMethodCall('setMediaTypes', [$config['media_types']])
                 ->addMethodCall('setLogger', [new Reference('logger')])
+                ->addMethodCall('setModelNameGenerator', [$this->createModelNameGeneratorReference($container, $config)])
                 ->addMethodCall('setOpenApiVersion', [$config['documentation']['openapi'] ?? null])
                 ->addTag('monolog.logger', ['channel' => 'nelmio_api_doc'])
                 ->setArguments([
@@ -285,6 +287,20 @@ final class NelmioApiDocExtension extends Extension implements PrependExtensionI
 
         // Import the base configuration
         $container->getDefinition('nelmio_api_doc.describers.config')->replaceArgument(0, $config['documentation']);
+    }
+
+    private function createModelNameGeneratorReference(ContainerBuilder $container, array $config): Reference
+    {
+        if (!empty($config['models']['name_generator'])) {
+            return new Reference($config['models']['name_generator']);
+        }
+
+        if (!$container->hasDefinition('nelmio_api_doc.model_name_generator.default')) {
+            $container->register('nelmio_api_doc.model_name_generator.default', DefaultModelNameGenerator::class)
+                ->setPublic(false);
+        }
+
+        return new Reference('nelmio_api_doc.model_name_generator.default');
     }
 
     /**

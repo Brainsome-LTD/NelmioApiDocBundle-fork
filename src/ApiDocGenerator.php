@@ -13,7 +13,9 @@ namespace Nelmio\ApiDocBundle;
 
 use Nelmio\ApiDocBundle\Describer\DescriberInterface;
 use Nelmio\ApiDocBundle\Describer\ModelRegistryAwareInterface;
+use Nelmio\ApiDocBundle\Model\DefaultModelNameGenerator;
 use Nelmio\ApiDocBundle\Model\ModelRegistry;
+use Nelmio\ApiDocBundle\Model\ModelNameGeneratorInterface;
 use Nelmio\ApiDocBundle\ModelDescriber\ModelDescriberInterface;
 use Nelmio\ApiDocBundle\OpenApiPhp\ModelRegister;
 use Nelmio\ApiDocBundle\OpenApiPhp\Util;
@@ -52,6 +54,8 @@ final class ApiDocGenerator
 
     private Generator $generator;
 
+    private ModelNameGeneratorInterface $modelNameGenerator;
+
     /**
      * @param DescriberInterface[]|iterable      $describers
      * @param ModelDescriberInterface[]|iterable $modelDescribers
@@ -63,6 +67,7 @@ final class ApiDocGenerator
         $this->cacheItemPool = $cacheItemPool;
         $this->cacheItemId = $cacheItemId ?? 'openapi_doc';
         $this->generator = $generator ?? new Generator($this->logger);
+        $this->modelNameGenerator = new DefaultModelNameGenerator();
     }
 
     /**
@@ -79,6 +84,11 @@ final class ApiDocGenerator
     public function setMediaTypes(array $mediaTypes): void
     {
         $this->mediaTypes = $mediaTypes;
+    }
+
+    public function setModelNameGenerator(ModelNameGeneratorInterface $modelNameGenerator): void
+    {
+        $this->modelNameGenerator = $modelNameGenerator;
     }
 
     public function setOpenApiVersion(?string $openApiVersion): void
@@ -111,7 +121,7 @@ final class ApiDocGenerator
         $context = Util::createContext(['version' => $this->generator->getVersion()]);
 
         $this->openApi = new OpenApi(['_context' => $context]);
-        $modelRegistry = new ModelRegistry($this->modelDescribers, $this->openApi, $this->alternativeNames);
+        $modelRegistry = new ModelRegistry($this->modelDescribers, $this->openApi, $this->alternativeNames, $this->modelNameGenerator);
         if (null !== $this->logger) {
             $modelRegistry->setLogger($this->logger);
         }

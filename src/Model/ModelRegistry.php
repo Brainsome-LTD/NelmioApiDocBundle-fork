@@ -62,17 +62,20 @@ final class ModelRegistry
 
     private OA\OpenApi $api;
 
+    private ModelNameGeneratorInterface $modelNameGenerator;
+
     /**
      * @param ModelDescriberInterface[]|iterable $modelDescribers
      * @param array<string, mixed>               $alternativeNames
      *
      * @internal
      */
-    public function __construct($modelDescribers, OA\OpenApi $api, array $alternativeNames = [])
+    public function __construct($modelDescribers, OA\OpenApi $api, array $alternativeNames = [], ModelNameGeneratorInterface $modelNameGenerator = new DefaultModelNameGenerator())
     {
         $this->modelDescribers = $modelDescribers;
         $this->api = $api;
         $this->logger = new NullLogger();
+        $this->modelNameGenerator = $modelNameGenerator;
 
         foreach ($alternativeNames as $alternativeName => $criteria) {
             $model = new Model(
@@ -251,9 +254,7 @@ final class ModelRegistry
             }
 
             if ($type instanceof Type\ObjectType) {
-                $parts = explode('\\', $type->getClassName());
-
-                return end($parts);
+                return $this->modelNameGenerator->getName($type);
             }
 
             if ($type instanceof Type\NullableType) {
